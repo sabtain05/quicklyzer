@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it } from "vitest";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
@@ -29,3 +30,5 @@ describe("ignore options", () => {
     expect(stats.totalFiles).toBe(1);
     expect(stats.sourceFiles).toBe(1);
     expect(code.extensions[".ts"]).toBe(1);
+  });
+});
