@@ -32,4 +32,4 @@ describe("ignore options", () => {
     expect(code.extensions[".ts"]).toBe(1);
     expect(code.largestFiles.some(file => file.path.includes("skip.ts"))).toBe(false);
   });
-});
+
