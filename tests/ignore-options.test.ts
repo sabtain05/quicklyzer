@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "fs";
+
 import { tmpdir } from "os";
 import { join } from "path";
 import { getProjectStatistics } from "../src/services/statistics.js";
@@ -29,3 +29,5 @@ describe("ignore options", () => {
     expect(stats.totalFiles).toBe(1);
     expect(stats.sourceFiles).toBe(1);
     expect(code.extensions[".ts"]).toBe(1);
+  });
+});
