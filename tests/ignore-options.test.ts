@@ -1,5 +1,4 @@
-
-    rmSync(dir, { recursive: true, force: true });
+rmSync(dir, { recursive: true, force: true });
   }
 });
 
