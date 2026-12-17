@@ -1,4 +1,4 @@
-afterEach(() => {
+
   for (const dir of tempDirs.splice(0)) {
     rmSync(dir, { recursive: true, force: true });
   }
