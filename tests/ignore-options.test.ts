@@ -1,4 +1,3 @@
-
 describe("ignore options", () => {
   it("skips ignored directories when scanning statistics and code", () => {
     const dir = mkdtempSync(join(tmpdir(), "quicklyzer-ignore-"));
