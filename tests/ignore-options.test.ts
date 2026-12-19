@@ -1,4 +1,4 @@
-  }
+
 });
 
 describe("ignore options", () => {
