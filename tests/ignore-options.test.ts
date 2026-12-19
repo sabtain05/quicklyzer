@@ -1,4 +1,4 @@
-tempDirs.push(dir);
+tempDirs
 
     mkdirSync(join(dir, "src"), { recursive: true });
     mkdirSync(join(dir, "ignored"), { recursive: true });
