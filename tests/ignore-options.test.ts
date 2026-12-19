@@ -1,4 +1,4 @@
-const dir = mkdtempSync(join(tmpdir()
+const dir = mkdtempSync
     tempDirs.push(dir);
 
     mkdirSync(join(dir, "src"), { recursive: true });
