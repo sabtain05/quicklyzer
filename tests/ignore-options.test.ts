@@ -1,5 +1,4 @@
-
-    const dir = mkdtempSync(join(tmpdir(), "quicklyzer-ignore-"));
+const dir = mkdtempSync(join(tmpdir(), "quicklyzer-ignore-"));
     tempDirs.push(dir);
 
     mkdirSync(join(dir, "src"), { recursive: true });
