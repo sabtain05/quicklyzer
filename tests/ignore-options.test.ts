@@ -1,4 +1,4 @@
- when scanning statistics and code", () => {
+ when scanning statistics 
     const dir = mkdtempSync(join(tmpdir(), "quicklyzer-ignore-"));
     tempDirs.push(dir);
 
