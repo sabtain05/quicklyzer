@@ -1,4 +1,3 @@
-
 mkdirSync(join(dir, "ignored"), { recursive: true });
 
     writeFileSync(join(dir, "src", "index.ts"), "export const value = 1;\n", "utf8");
