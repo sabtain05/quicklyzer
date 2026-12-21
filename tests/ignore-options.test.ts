@@ -1,5 +1,4 @@
-
-    writeFileSync(join(dir, "src", "index.ts"), "export const value = 1;\n", "utf8");
+writeFileSync(join(dir, "src", "index.ts"), "export const value = 1;\n", "utf8");
     writeFileSync(join(dir, "ignored", "skip.ts"), "export const hidden = 2;\n", "utf8");
 
     const stats = getProjectStatistics(dir, { ignore: ["ignored"] });
