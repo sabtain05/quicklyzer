@@ -1,4 +1,4 @@
-const stats =
+
     const code = analyzeCode(dir, { ignore: ["ignored"] });
 
     expect(stats.totalFiles).toBe(1);
