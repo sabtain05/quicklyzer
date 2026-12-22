@@ -1,5 +1,4 @@
 
-
     const stats = getProjectStatistics(dir, { ignore: ["ignored"] });
     const code = analyzeCode(dir, { ignore: ["ignored"] });
 
