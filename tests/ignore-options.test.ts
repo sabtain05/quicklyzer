@@ -1,4 +1,3 @@
-const
 
     expect(stats.totalFiles).toBe(1);
     expect(stats.sourceFiles).toBe(1);
