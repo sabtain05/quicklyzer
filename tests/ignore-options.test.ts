@@ -1,4 +1,4 @@
-iteFileSync(join(dir, "ignored", "skip.ts"), "export const hidden = 2;\n", "utf8");
+iteFileSync(join(dir, "ignored", "skip.ts"),
 
     const stats = getProjectStatistics(dir, { ignore: ["ignored"] });
     const code = analyzeCode(dir, { ignore: ["ignored"] });
