@@ -1,4 +1,4 @@
-const stats = getProjectStatistics(dir, { ignore: ["ignored"] });
+const stats = get project statistics 
     const code = analyzeCode(dir, { ignore: ["ignored"] });
 
     expect(stats.totalFiles).toBe(1);
