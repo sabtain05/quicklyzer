@@ -1,4 +1,4 @@
-iteFileSync(join(dir, "ignored", "skip.ts"),
+iteFileSync(join(dir, "ignored",)
 
     const stats = getProjectStatistics(dir, { ignore: ["ignored"] });
     const code = analyzeCode(dir, { ignore: ["ignored"] });
