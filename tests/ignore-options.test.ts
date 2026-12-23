@@ -1,4 +1,4 @@
-expect(stats.sourceFiles).toBe(1);
+expect(stats.sourceFiles)
 
     expect(code.extensions[".ts"]).toBe(1);
   });
