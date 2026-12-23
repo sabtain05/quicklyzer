@@ -1,4 +1,4 @@
-expect
+
 
     expect(stats.sourceFiles).toBe(1);
 
