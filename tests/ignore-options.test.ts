@@ -1,5 +1,4 @@
-expect(code.extensions)
-
+expect(code)
   });
 
 });
