@@ -10,6 +10,7 @@ export function printMetricsDashboard(metrics: CodeMetrics) {
   console.log(`${chalk.bold('Files analyzed:')}      ${chalk.cyan(metrics.totalFilesAnalyzed)}`);
   console.log(`${chalk.bold('Functions analyzed:')}  ${chalk.cyan(metrics.totalFunctionsAnalyzed)}`);
   console.log(`${chalk.bold('Classes analyzed:')}    ${chalk.cyan(metrics.totalClassesAnalyzed)}\n`);
+  console.log(`${chalk.bold('Coverage:')}            ${chalk.dim('JavaScript, TypeScript, and Python source files only')}\n`);
 
   console.log(chalk.bold('Health Averages:'));
   console.log(`  Cyclomatic Complexity: ${chalk.yellow(metrics.averageComplexity)} ${chalk.dim(`(Peak: ${metrics.maximumComplexity})`)}`);

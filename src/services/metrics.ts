@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { parser as pythonParser } from '@lezer/python';
 import { FunctionMetric, ClassMetric, FileMetric, CodeMetrics } from '../types/metrics.js';
 
 
@@ -11,6 +12,9 @@ const THRESHOLDS = {
   GOD_CLASS_METHODS: 15,
   GOD_CLASS_COMPLEXITY: 40
 };
+
+const JAVASCRIPT_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.cjs', '.mjs']);
+type PythonNode = ReturnType<typeof pythonParser.parse>['topNode'];
 
 
 function calculateMetricsForNode(rootNode: ts.Node) {
@@ -70,8 +74,205 @@ interface FileAnalysisResult extends FileMetric {
   classDetails: ClassMetric[];
 }
 
+function pythonChildren(node: PythonNode): PythonNode[] {
+  const children: PythonNode[] = [];
+  for (let child = node.firstChild; child; child = child.nextSibling) {
+    children.push(child);
+  }
+  return children;
+}
 
-export function analyzeFile(filePath: string): FileAnalysisResult | null {
+function countPythonNamedNodes(node: PythonNode): number {
+  let count = node.type.isAnonymous ? 0 : 1;
+  for (const child of pythonChildren(node)) {
+    count += countPythonNamedNodes(child);
+  }
+  return count;
+}
+
+function findPythonChild(node: PythonNode, name: string): PythonNode | undefined {
+  return pythonChildren(node).find(child => child.type.name === name);
+}
+
+function calculatePythonMetricsForNode(rootNode: PythonNode) {
+  let cyclomatic = 1;
+  let cognitive = 0;
+  let nodesCount = 0;
+
+  function walk(node: PythonNode, nestingLevel: number) {
+    if (node !== rootNode && (node.type.name === 'FunctionDefinition' || node.type.name === 'ClassDefinition')) {
+      return;
+    }
+
+    if (!node.type.isAnonymous) nodesCount++;
+    let nextNesting = nestingLevel;
+    const children = pythonChildren(node);
+
+    switch (node.type.name) {
+      case 'IfStatement': {
+        const branches = 1 + children.filter(child => child.type.name === 'elif').length;
+        cyclomatic += branches;
+        cognitive += branches * (1 + nestingLevel);
+        nextNesting++;
+        break;
+      }
+      case 'ForStatement':
+      case 'WhileStatement':
+        cyclomatic++;
+        cognitive += 1 + nestingLevel;
+        nextNesting++;
+        break;
+      case 'TryStatement': {
+        const handlers = children.filter(child => child.type.name === 'except').length;
+        cyclomatic += handlers;
+        cognitive += handlers * (1 + nestingLevel);
+        nextNesting++;
+        break;
+      }
+      case 'MatchStatement': {
+        const matchBody = findPythonChild(node, 'MatchBody');
+        const cases = matchBody
+          ? pythonChildren(matchBody).filter(child => child.type.name === 'MatchClause').length
+          : 0;
+        cyclomatic += cases;
+        cognitive += cases * (1 + nestingLevel);
+        nextNesting++;
+        break;
+      }
+      case 'ConditionalExpression':
+        cyclomatic++;
+        cognitive += 1 + nestingLevel;
+        nextNesting++;
+        break;
+      case 'BinaryExpression':
+        for (const child of children) {
+          if (child.type.name === 'and' || child.type.name === 'or') {
+            cyclomatic++;
+            cognitive++;
+          }
+        }
+        break;
+    }
+
+    for (const child of children) {
+      walk(child, nextNesting);
+    }
+  }
+
+  for (const child of pythonChildren(rootNode)) {
+    walk(child, 0);
+  }
+  return { cyclomatic, cognitive, nodesCount };
+}
+
+function analyzePythonFile(filePath: string): FileAnalysisResult | null {
+  try {
+    const content = fs.readFileSync(filePath, 'utf-8');
+    const tree = pythonParser.parse(content);
+    const cursor = tree.cursor();
+    do {
+      if (cursor.type.isError) return null;
+    } while (cursor.next());
+
+    const lineStarts = [0];
+    for (let index = 0; index < content.length; index++) {
+      if (content[index] === '\n') lineStarts.push(index + 1);
+    }
+    const getLine = (offset: number) => {
+      let low = 0;
+      let high = lineStarts.length;
+      while (low < high) {
+        const middle = Math.floor((low + high) / 2);
+        if (lineStarts[middle] <= offset) low = middle + 1;
+        else high = middle;
+      }
+      return low;
+    };
+    const getLines = (node: PythonNode) => {
+      const line = getLine(node.from);
+      const endLine = getLine(Math.max(node.from, node.to - 1));
+      return { line, endLine, lines: Math.max(1, endLine - line + 1) };
+    };
+
+    const functionDetails: FunctionMetric[] = [];
+    const classDetails: ClassMetric[] = [];
+    let fileCyclomatic = 0;
+    let fileCognitive = 0;
+    let fileMaintainabilitySum = 0;
+
+    const collectClassMethods = (node: PythonNode, methods: PythonNode[]) => {
+      for (const child of pythonChildren(node)) {
+        if (child.type.name === 'FunctionDefinition') {
+          methods.push(child);
+        } else if (child.type.name !== 'ClassDefinition') {
+          collectClassMethods(child, methods);
+        }
+      }
+    };
+
+    const visit = (node: PythonNode) => {
+      if (node.type.name === 'ClassDefinition') {
+        const { line, endLine, lines } = getLines(node);
+        const nameNode = findPythonChild(node, 'VariableName');
+        const name = nameNode ? content.slice(nameNode.from, nameNode.to) : 'anonymous class';
+        const methods: PythonNode[] = [];
+        collectClassMethods(node, methods);
+        const classCyclomatic = methods.reduce(
+          (total, method) => total + calculatePythonMetricsForNode(method).cyclomatic,
+          0
+        );
+        const nodesCount = countPythonNamedNodes(node);
+        const maintainabilityIndex = calculateMaintainability(classCyclomatic, lines, nodesCount);
+        classDetails.push({
+          name, file: filePath, line, endLine, lines, methods: methods.length,
+          complexity: classCyclomatic, maintainabilityIndex
+        });
+      }
+
+      if (node.type.name === 'FunctionDefinition') {
+        const { line, endLine, lines } = getLines(node);
+        const nameNode = findPythonChild(node, 'VariableName');
+        const name = nameNode ? content.slice(nameNode.from, nameNode.to) : 'anonymous';
+        const parametersNode = findPythonChild(node, 'ParamList');
+        const parameters = parametersNode
+          ? pythonChildren(parametersNode).filter(child => child.type.name === 'VariableName').length
+          : 0;
+        const { cyclomatic, cognitive, nodesCount } = calculatePythonMetricsForNode(node);
+        const maintainabilityIndex = calculateMaintainability(cyclomatic, lines, nodesCount);
+
+        fileCyclomatic += cyclomatic;
+        fileCognitive += cognitive;
+        fileMaintainabilitySum += maintainabilityIndex;
+        functionDetails.push({
+          name, file: filePath, line, endLine, lines, parameters,
+          cyclomaticComplexity: cyclomatic, cognitiveComplexity: cognitive, maintainabilityIndex
+        });
+      }
+
+      for (const child of pythonChildren(node)) {
+        visit(child);
+      }
+    };
+    visit(tree.topNode);
+
+    const totalLines = content.split('\n').length;
+    const maintainabilityIndex = functionDetails.length > 0
+      ? Math.round(fileMaintainabilitySum / functionDetails.length)
+      : 100;
+    const complexityScore = (100 - maintainabilityIndex) + fileCognitive + fileCyclomatic;
+
+    return {
+      file: filePath, lines: totalLines, functions: functionDetails.length, classes: classDetails.length,
+      cyclomaticComplexity: fileCyclomatic, cognitiveComplexity: fileCognitive, maintainabilityIndex, complexityScore,
+      functionDetails, classDetails
+    };
+  } catch {
+    return null;
+  }
+}
+
+
+function analyzeTypeScriptFile(filePath: string): FileAnalysisResult | null {
   try {
     const content = fs.readFileSync(filePath, 'utf-8');
     const sourceFile = ts.createSourceFile(filePath, content, ts.ScriptTarget.Latest, true);
@@ -146,10 +347,18 @@ export function analyzeFile(filePath: string): FileAnalysisResult | null {
   }
 }
 
+export function analyzeFile(filePath: string): FileAnalysisResult | null {
+  return path.extname(filePath).toLowerCase() === '.py'
+    ? analyzePythonFile(filePath)
+    : analyzeTypeScriptFile(filePath);
+}
+
 
 export function analyzeProjectMetrics(files: string[]): CodeMetrics {
-  const supportedExtensions = ['.js', '.jsx', '.ts', '.tsx', '.cjs', '.mjs'];
-  const sourceFiles = files.filter(f => supportedExtensions.includes(path.extname(f).toLowerCase()));
+  const sourceFiles = files.filter(file => {
+    const extension = path.extname(file).toLowerCase();
+    return JAVASCRIPT_EXTENSIONS.has(extension) || extension === '.py';
+  });
 
   const metrics: CodeMetrics = {
     totalFilesAnalyzed: 0, totalFunctionsAnalyzed: 0, totalClassesAnalyzed: 0,

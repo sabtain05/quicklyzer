@@ -42,6 +42,7 @@
     "LICENSE"
   ],
   "dependencies": {
+    "@lezer/python": "^1.1.22",
     "boxen": "^9.0.0",
     "chalk": "^6.0.0",
     "commander": "^15.0.0",
@@ -50,7 +51,7 @@
   "devDependencies": {
     "@types/node": "^26.1.0",
     "tsx": "^4.22.5",
-    "typescript": "^7.0.2",
+    "typescript": "^5.9.3",
     "vitest": "^5.0.2"
   }
 }
