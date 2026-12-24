@@ -22,6 +22,7 @@ import { analyzeTesting } from "./testing.js";
 import { analyzeApi } from "./api.js";
 import { analyzeBuild } from  "./build.js";
 import { analyzeIntelligence } from "./intelligence.js";
+import { detectCIProviders } from "./cicd.js";
 import { CodeMetrics } from "../types/metrics.js";
 import { CICDIntelligence } from "../types/cicd.js";
 import { DockerIntelligence } from "../types/docker.js";
@@ -533,23 +534,7 @@ function detectDocker(projectPath: string): boolean {
 }
 
 function detectCI(projectPath: string): string {
-  if (fileExists(join(projectPath, ".github", "workflows"))) {
-    return "GitHub Actions";
-  }
-
-  if (fileExists(join(projectPath, ".gitlab-ci.yml"))) {
-    return "GitLab CI";
-  }
-
-  if (fileExists(join(projectPath, "azure-pipelines.yml"))) {
-    return "Azure Pipelines";
-  }
-
-  if (fileExists(join(projectPath, "circle.yml"))) {
-    return "CircleCI";
-  }
-
-  return "None";
+  return detectCIProviders(projectPath).join(", ") || "None";
 }
 
 function detectESLint(projectPath: string, pkg: PackageJson): boolean {

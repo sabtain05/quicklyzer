@@ -2,9 +2,35 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CIWorkflow, CICDIntelligence } from '../types/cicd.js';
 
+export function detectCIProviders(projectPath: string): string[] {
+  const providers: string[] = [];
+  const githubWorkflowsPath = path.join(projectPath, '.github', 'workflows');
+
+  if (fs.existsSync(githubWorkflowsPath) && fs.statSync(githubWorkflowsPath).isDirectory()) {
+    providers.push('GitHub Actions');
+  }
+  if (fs.existsSync(path.join(projectPath, '.gitlab-ci.yml'))) {
+    providers.push('GitLab CI');
+  }
+  if (
+    fs.existsSync(path.join(projectPath, '.circleci', 'config.yml')) ||
+    fs.existsSync(path.join(projectPath, 'circle.yml'))
+  ) {
+    providers.push('CircleCI');
+  }
+  if (fs.existsSync(path.join(projectPath, 'azure-pipelines.yml'))) {
+    providers.push('Azure Pipelines');
+  }
+  if (fs.existsSync(path.join(projectPath, 'Jenkinsfile'))) {
+    providers.push('Jenkins');
+  }
+
+  return providers;
+}
+
 export function analyzeCICD(projectPath: string): CICDIntelligence {
   const workflows: CIWorkflow[] = [];
-  const providers = new Set<string>();
+  const providers = new Set(detectCIProviders(projectPath));
 
   const readFile = (filePath: string): string => {
     try {
@@ -29,7 +55,6 @@ export function analyzeCICD(projectPath: string): CICDIntelligence {
 
   const githubWorkflowsPath = path.join(projectPath, '.github', 'workflows');
   if (fs.existsSync(githubWorkflowsPath) && fs.statSync(githubWorkflowsPath).isDirectory()) {
-    providers.add('GitHub Actions');
     const files = fs.readdirSync(githubWorkflowsPath).filter(f => f.endsWith('.yml') || f.endsWith('.yaml'));
     
     for (const file of files) {
@@ -40,25 +65,26 @@ export function analyzeCICD(projectPath: string): CICDIntelligence {
 
   const gitlabPath = path.join(projectPath, '.gitlab-ci.yml');
   if (fs.existsSync(gitlabPath)) {
-    providers.add('GitLab CI');
     workflows.push(analyzeWorkflowContent(readFile(gitlabPath), 'GitLab Pipeline', '.gitlab-ci.yml', 'GitLab CI'));
   }
 
   const circlePath = path.join(projectPath, '.circleci', 'config.yml');
   if (fs.existsSync(circlePath)) {
-    providers.add('CircleCI');
     workflows.push(analyzeWorkflowContent(readFile(circlePath), 'CircleCI Pipeline', 'config.yml', 'CircleCI'));
+  }
+
+  const legacyCirclePath = path.join(projectPath, 'circle.yml');
+  if (fs.existsSync(legacyCirclePath)) {
+    workflows.push(analyzeWorkflowContent(readFile(legacyCirclePath), 'CircleCI Pipeline', 'circle.yml', 'CircleCI'));
   }
 
   const azurePath = path.join(projectPath, 'azure-pipelines.yml');
   if (fs.existsSync(azurePath)) {
-    providers.add('Azure Pipelines');
     workflows.push(analyzeWorkflowContent(readFile(azurePath), 'Azure Pipeline', 'azure-pipelines.yml', 'Azure Pipelines'));
   }
 
   const jenkinsPath = path.join(projectPath, 'Jenkinsfile');
   if (fs.existsSync(jenkinsPath)) {
-    providers.add('Jenkins');
     workflows.push(analyzeWorkflowContent(readFile(jenkinsPath), 'Jenkins Pipeline', 'Jenkinsfile', 'Jenkins'));
   }
 
