@@ -1,4 +1,4 @@
-expect(code.extensions[".ts"]).toBe
+expect(code.extensions[".ts"])
 
   });
 
