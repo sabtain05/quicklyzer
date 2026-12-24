@@ -72,6 +72,8 @@
 - Maintainability index evaluation
 - Long method, God class, and Long parameter list detection
 - File complexity ranking
+- JavaScript, TypeScript, and Python source files are analyzed; other languages are excluded from code metrics
+- The files analyzed count includes only supported source files successfully processed by the analyzer
 - Code health dashboard
 
 ### Security Intelligence
