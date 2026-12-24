@@ -1,4 +1,4 @@
-expect(code.extensions[".ts"])
+expect(code.extensions)
 
   });
 
