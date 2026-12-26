@@ -1,4 +1,4 @@
-impo
+im
 
 const tempDirs: string[] = [];
 
