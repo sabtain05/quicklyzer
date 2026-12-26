@@ -1,4 +1,4 @@
-const tempDirs: string
+const tempDirs:
 
 afterEach(() => {
   for (const dir of tempDirs.splice(0)) {
