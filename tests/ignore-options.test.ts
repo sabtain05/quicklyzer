@@ -1,4 +1,4 @@
-import
+
 import { tmpdir } from "os";
 import { join } from "path";
 import { getProjectStatistics } from "../src/services/statistics.js";
