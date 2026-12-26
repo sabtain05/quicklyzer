@@ -1,5 +1,3 @@
-im
-
 const tempDirs: string[] = [];
 
 afterEach(() => {
