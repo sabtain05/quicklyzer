@@ -1,4 +1,4 @@
-import { getProjectStatistics }
+import { getProjectStatisti
 import { analyzeCode } from "../src/services/code.js";
 
 const tempDirs: string[] = [];
