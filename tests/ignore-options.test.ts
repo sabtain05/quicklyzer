@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync }
 import { tmpdir } from "os";
 import { join } from "path";
 import { getProjectStatistics } from "../src/services/statistics.js";
