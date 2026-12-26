@@ -1,4 +1,4 @@
-import { analyzeCode } from "../src/
+import { analyzeCode } from
 
 const tempDirs: string[] = [];
 
