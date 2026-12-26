@@ -1,4 +1,4 @@
-import { analyze
+import { anal
 
 const tempDirs: string[] = [];
 
