@@ -1,4 +1,4 @@
-import { get
+import {
 import { analyzeCode } from "../src/services/code.js";
 
 const tempDirs: string[] = [];
