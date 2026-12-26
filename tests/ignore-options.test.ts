@@ -1,5 +1,5 @@
 
-import { analyzeCode } from "../src/services/code.js";
+import { analyzeCode } from "../src/services/code
 
 const tempDirs: string[] = [];
 
