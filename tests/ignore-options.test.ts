@@ -1,10 +1,17 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
+import { getProjectStatistics } from "../src/services/statistics.js";
+import { analyzeCode } from "../src/services/code.js";
 
+const tempDirs: string[] = [];
 
 afterEach(() => {
   for (const dir of tempDirs.splice(0)) {
     rmSync(dir, { recursive: true, force: true });
   }
-}); we
+});
 
 describe("ignore options", () => {
   it("skips ignored directories when scanning statistics and code", () => {
