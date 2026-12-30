@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { exportCommand } from "../commands/export.js";
 import { exportHtml, exportMarkdown } from "../services/export.js";
 
 const outputDirectories: string[] = [];
@@ -239,5 +240,30 @@ describe("human-readable report exports", () => {
     expect(report).toContain("Review &lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;");
     expect(report).not.toContain("<img src=x");
     expect(report).not.toContain("<script>alert");
+  });
+});
+
+describe("export command", () => {
+  it("prints an actionable error and sets a nonzero exit code when package.json is missing", async () => {
+    const emptyDirectory = createOutputDirectory();
+    const originalCwd = process.cwd();
+    const originalExitCode = process.exitCode;
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      process.chdir(emptyDirectory);
+      process.exitCode = 0;
+
+      await exportCommand().parseAsync([], { from: "user" });
+
+      expect(errorSpy).toHaveBeenCalledWith(
+        "No package.json found in the current directory."
+      );
+      expect(process.exitCode).toBe(1);
+    } finally {
+      process.chdir(originalCwd);
+      process.exitCode = originalExitCode;
+      errorSpy.mockRestore();
+    }
   });
 });
