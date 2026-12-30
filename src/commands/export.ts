@@ -26,70 +26,57 @@ export function exportCommand() {
     "Custom filename"
 )
     .action((options) => {
+      try {
+        const project = analyzeProject();
 
-    const project = analyzeProject();
+        const exportOptions = {
+          output: options.output,
+          filename: options.name
+        };
 
-    const exportOptions = {
-        output: options.output,
-        filename: options.name
-    };
+        const files: string[] = [];
 
-    const files: string[] = [];
+        if (options.all) {
+          files.push(exportJson(project, exportOptions));
 
-    if (options.all) {
+          files.push(exportMarkdown(project, exportOptions));
 
-        files.push(
-            exportJson(project, exportOptions)
-        );
-
-        files.push(
-            exportMarkdown(project, exportOptions)
-        );
-
-        files.push(
-            exportHtml(project, exportOptions)
-        );
-
-    } else {
-
-        switch (options.format) {
-
+          files.push(exportHtml(project, exportOptions));
+        } else {
+          switch (options.format) {
             case "md":
-                files.push(
-                    exportMarkdown(project, exportOptions)
-                );
-                break;
+              files.push(exportMarkdown(project, exportOptions));
+              break;
 
             case "html":
-                files.push(
-                    exportHtml(project, exportOptions)
-                );
-                break;
+              files.push(exportHtml(project, exportOptions));
+              break;
 
             default:
-                files.push(
-                    exportJson(project, exportOptions)
-                );
-
+              files.push(exportJson(project, exportOptions));
+          }
         }
 
-    }
+        exportManifest(files, exportOptions);
 
-    exportManifest(files, exportOptions);
+        console.log();
 
-    console.log();
+        console.log("Export Complete");
+        console.log("────────────────────────────");
 
-    console.log("Export Complete");
-    console.log("────────────────────────────");
+        console.log(`Reports Generated : ${files.length}`);
 
-    console.log(`Reports Generated : ${files.length}`);
+        for (const file of files) {
+          console.log(file);
+        }
 
-    for (const file of files) {
-        console.log(file);
-    }
-
-    console.log();
-
-});
+        console.log();
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Unknown error.";
+        console.error(message);
+        process.exitCode = 1;
+      }
+    });
 
 }
